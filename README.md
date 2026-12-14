@@ -1,103 +1,176 @@
 # Finora — Personal Finance Manager
 
-Finora is a personal finance dashboard for recording income and expenses, reviewing account totals, and exploring transaction-based cashflow and spending analytics.
+Finora is a full-stack personal finance application that helps users manage their income and expenses, track monthly budgets, and understand their spending habits through interactive dashboards and analytics.
 
 ## Features
 
-- Account registration, login, and sign out
-- User-scoped transaction storage with add, edit, and delete actions
-- Dashboard totals for balance, current-month income, expenses, and savings
-- Monthly cashflow and spending-by-category analytics from recorded transactions
-- Monthly category budgets with create, edit, delete, and progress calculated from recorded expenses
-- Indian Rupee display with Indian digit grouping
-- Empty-state messaging for accounts without transactions
+- User registration, login, and authentication.
+- Add, edit, and delete financial transactions.
+- Separate income and expense tracking.
+- Dashboard displaying total balance, monthly income, expenses, and savings.
+- Monthly income vs. expense visualizations.
+- Spending breakdown by category.
+- Monthly budgets with spending limits and progress tracking.
+- User-specific financial records.
+- Indian Rupee formatting with Indian digit grouping.
+- Responsive interface with a dark-themed design.
 
-## Technology stack
+## Technology Stack
 
-- Frontend: React 19, Vite 8, JavaScript, CSS
-- Backend: Python, FastAPI, SQLAlchemy, Pydantic
-- Database: PostgreSQL with Psycopg 3
-- Authentication: JWT bearer tokens and Argon2 password hashing
+| Component | Technologies |
+|---|---|
+| Frontend | React 19, Vite 8, JavaScript, CSS |
+| Backend | Python, FastAPI |
+| Database | PostgreSQL |
+| ORM | SQLAlchemy |
+| Database Driver | Psycopg 3 |
+| Authentication | JWT, Argon2 |
+| Data Validation | Pydantic |
 
-## Requirements
+## Project Structure
+
+```text
+finora-personal-finance-manager/
+│
+├── backend/
+│   ├── app/
+│   ├── sql/
+│   │   └── examples.sql
+│   ├── tests/
+│   ├── requirements.txt
+│   └── .env.example
+│
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   └── package.json
+│
+├── .gitignore
+└── README.md
+```
+
+## Getting Started
+
+### Prerequisites
+
+Make sure you have the following installed:
 
 - Python 3.10 or later
 - Node.js 20.19 or later
-- PostgreSQL running locally or reachable from the backend
+- PostgreSQL
 
-## Setup
+### 1. Clone the repository
 
-### 1. Configure PostgreSQL
-
-Create a PostgreSQL role and database for the application, or use an existing role/database. Configure `backend/.env` with:
-
-```dotenv
-DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5432/<database>
-SECRET_KEY=<a-long-random-secret>
+```bash
+git clone https://github.com/Tushar7385/finora-personal-finance-manager.git
+cd finora-personal-finance-manager
 ```
 
-Copy `backend/.env.example` to `backend/.env` and replace both placeholders. Generate a secret with:
+### 2. Configure the database
 
-```powershell
+Create a PostgreSQL database and a user with access to it.
+
+Create a `.env` file inside the `backend` directory using `.env.example` as a template.
+
+Configure the following variables:
+
+```env
+DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5432/<database>
+SECRET_KEY=<your-secret-key>
+```
+
+Generate a secure application secret using:
+
+```bash
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-URL-encode any reserved characters in the database username or password. The backend requires a PostgreSQL URL and will not fall back to SQLite. Missing database tables are created when the API starts; this is not a versioned migration system and does not alter existing tables.
+### 3. Set up the backend
 
-The application connects to the PostgreSQL database configured by `DATABASE_URL` and creates missing tables from the SQLAlchemy models when the API starts. The schema contains:
-
-- `users`: unique username and email, plus a password hash
-- `transactions`: amount, type, category, description, date, and an owning user foreign key
-- `budgets`: category, positive monthly limit, first-of-month date, and an owning user foreign key; each user can have one budget per month and category (case-insensitive)
-
-Existing PostgreSQL records are retained when the budget table is created. The project does not use or fall back to SQLite. If a local SQLite file exists, preserve and inspect it separately before removing it; no SQLite migration is performed automatically.
-
-Useful read-only PostgreSQL examples are in [`backend/sql/examples.sql`](backend/sql/examples.sql). They show how to inspect the schema, review monthly transaction totals, and compare budgets with recorded expenses. Connect with `psql` using the host, role, and database from your private configuration, then set `user_id` in the script to a local account ID.
-
-### 2. Install and run the backend
-
-From the repository root, in PowerShell:
+Open a terminal in the project root and run:
 
 ```powershell
 cd backend
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+```
+
+Start the FastAPI server:
+
+```bash
 python -m uvicorn app.main:app --reload
 ```
 
-The API is available at `http://127.0.0.1:8000`; its interactive API documentation is at `http://127.0.0.1:8000/docs`.
+The backend runs at:
 
-### 3. Install and run the frontend
+`http://127.0.0.1:8000`
 
-In a second terminal:
+Interactive API documentation is available at:
 
-```powershell
+`http://127.0.0.1:8000/docs`
+
+### 4. Set up the frontend
+
+Open a second terminal:
+
+```bash
 cd frontend
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite (by default, `http://127.0.0.1:5173`). The Vite development server proxies `/api` requests to the backend at `http://127.0.0.1:8000`.
+The frontend runs at the local URL provided by Vite, usually:
 
-## Tests and checks
+`http://127.0.0.1:5173`
 
-Run the backend unit tests (they use an isolated in-memory test database):
+The frontend communicates with the backend through the configured API proxy.
+
+## Database Design
+
+The application uses PostgreSQL with SQLAlchemy for database operations.
+
+The main database entities are:
+
+- **Users:** Stores usernames, email addresses, and securely hashed passwords.
+- **Transactions:** Stores transaction amounts, types, categories, descriptions, dates, and associated user IDs.
+- **Budgets:** Stores monthly spending limits, categories, and associated user IDs.
+
+Each user's financial records are associated with their account.
+
+The `backend/sql/examples.sql` file contains SQL examples for inspecting the database schema, retrieving monthly transaction totals, and comparing budget limits against recorded expenses.
+
+## Testing
+
+### Backend tests
+
+Run from the project root:
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
 
-Run the frontend lint and production build:
+### Frontend checks
 
-```powershell
-cd frontend
+Run from the frontend directory:
+
+```bash
 npm test
 npm run lint
 npm run build
 ```
 
-## Secrets and local files
+## Configuration and Security
 
-Keep `backend/.env` private. Environment files, local databases, virtual environments, dependency folders, and build outputs are excluded by `.gitignore`. Only the placeholder-based `backend/.env.example` should be committed. If real credentials were ever pushed to a remote repository, rotate them.
+Database credentials and application secrets are stored in `backend/.env` and are excluded from version control.
+
+Use `backend/.env.example` as a template when configuring the application locally.
+
+Virtual environments, dependency folders, local database files, and build outputs are also excluded from the repository.
+
+## About
+
+Finora was developed as a personal finance management project, combining frontend development, REST API design, database management, authentication, and data visualization.
+
+**Built with React, FastAPI, and PostgreSQL.**
